@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as core from "@actions/core";
+import { parse as parseYaml } from "yaml";
 
 function hasMedusaDeps(pkgJson: Record<string, unknown>): boolean {
   const depFields = ["dependencies", "devDependencies", "peerDependencies"];
@@ -26,6 +27,47 @@ function hasMedusaDepsAtPath(pkgPath: string): boolean {
   }
 }
 
+function readWorkspacePatterns(rootDir: string): string[] {
+  const pnpmWorkspace = path.join(rootDir, "pnpm-workspace.yaml");
+  if (fs.existsSync(pnpmWorkspace)) {
+    try {
+      const packages = parseYaml(fs.readFileSync(pnpmWorkspace, "utf-8"))?.packages;
+      if (Array.isArray(packages)) return packages;
+    } catch {
+      // ignore
+    }
+  }
+
+  const rootPkg = path.join(rootDir, "package.json");
+  if (fs.existsSync(rootPkg)) {
+    try {
+      const workspaces = JSON.parse(fs.readFileSync(rootPkg, "utf-8")).workspaces;
+      const packages = Array.isArray(workspaces) ? workspaces : workspaces?.packages;
+      if (Array.isArray(packages)) return packages;
+    } catch {
+      // ignore
+    }
+  }
+
+  return [];
+}
+
+function globWorkspacePackageJsonFiles(rootDir: string, patterns: string[]): string[] {
+  const toPkgGlobs = (globs: string[]) => globs.map((g) => path.posix.join(g, "package.json"));
+  const include = toPkgGlobs(patterns.filter((p) => !p.startsWith("!")));
+  if (include.length === 0) return [];
+
+  const options = { cwd: rootDir, exclude: (p: string) => path.basename(p) === "node_modules" };
+  const negated = toPkgGlobs(patterns.filter((p) => p.startsWith("!")).map((p) => p.slice(1)));
+  const excluded = new Set(negated.length ? fs.globSync(negated, options) : []);
+
+  return fs
+    .globSync(include, options)
+    .filter((p) => !excluded.has(p))
+    .map((p) => path.join(rootDir, p))
+    .sort();
+}
+
 function findMedusaPackageJsonFiles(
   rootDir: string,
   isMonorepo: boolean,
@@ -37,7 +79,8 @@ function findMedusaPackageJsonFiles(
     return hasMedusaDepsAtPath(rootPkg) ? [rootPkg] : [];
   }
 
-  const results: string[] = [];
+  const results = new Set<string>();
+  const workspacePatterns = readWorkspacePatterns(rootDir);
 
   const appsDir = path.join(rootDir, appsDirectory);
   if (fs.existsSync(appsDir)) {
@@ -46,19 +89,25 @@ function findMedusaPackageJsonFiles(
       if (!entry.isDirectory()) continue;
       const pkgPath = path.join(appsDir, entry.name, "package.json");
       if (hasMedusaDepsAtPath(pkgPath)) {
-        results.push(pkgPath);
+        results.add(pkgPath);
       }
     }
-  } else {
+  } else if (workspacePatterns.length === 0) {
     core.warning(`Apps directory "${appsDirectory}" not found under ${rootDir}.`);
+  }
+
+  for (const pkgPath of globWorkspacePackageJsonFiles(rootDir, workspacePatterns)) {
+    if (pkgPath !== rootPkg && hasMedusaDepsAtPath(pkgPath)) {
+      results.add(pkgPath);
+    }
   }
 
   // The monorepo root can hold @medusajs/* dev tooling (e.g. @medusajs/eslint-plugin)
   if (hasMedusaDepsAtPath(rootPkg)) {
-    results.push(rootPkg);
+    results.add(rootPkg);
   }
 
-  return results;
+  return [...results];
 }
 
 function detectPackageManager(rootDir: string): string {

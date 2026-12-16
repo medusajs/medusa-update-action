@@ -45,7 +45,7 @@ A GitHub Action (reusable workflow) that automatically keeps your `@medusajs/*` 
 - Detects your package manager automatically (npm, yarn, pnpm)
 - Works with **standalone** Medusa backends, **monorepos**, and **plugins**
 - Updates only `@medusajs/*` packages — leaves your other dependencies untouched
-- In monorepos, also updates root-level `@medusajs/*` dev tooling such as `@medusajs/eslint-plugin`
+- In monorepos, updates every workspace package (from `pnpm-workspace.yaml` or the `workspaces` field), including shared libraries under `packages/*`, plus root-level `@medusajs/*` dev tooling such as `@medusajs/eslint-plugin`
 - Runs your `build` script to verify nothing is broken
 - Includes a link to the official release notes in every PR
 - If build errors occur **without** a Claude API key → errors are included in the PR body so you can fix them manually
@@ -224,7 +224,7 @@ jobs:
 | `base-branch` | string | no | `main` | Base branch for the PR |
 | `branch-prefix` | string | no | `chore/update-medusa` | Prefix for the update branch. The resolved version is always appended — e.g. `chore/update-medusa-2.5.0`. |
 | `working-directory` | string | no | `.` | Root directory of your project |
-| `apps-directory` | string | no | `apps` | Subdirectory containing workspace apps (monorepos only) |
+| `apps-directory` | string | no | `apps` | Subdirectory containing workspace apps (monorepos only). Scanned in addition to the packages declared in your workspace config. |
 | `create-pr` | string | no | `true` | Set to `"false"` to skip committing and opening a PR |
 | `target-version` | string | no | _(latest)_ | Pin to a specific `@medusajs/*` version (e.g. `2.5.0`). Must be greater than the currently installed version. Defaults to the latest available version. |
 | `install-retries` | string | no | `5` | How many times to retry the package install when it fails. Useful when the action runs right after a Medusa release, before every package is installable. `@medusajs/*` is also exempted from pnpm's `minimumReleaseAge` and Yarn's `npmMinimalAgeGate` during the install (the config file is restored afterwards). |
