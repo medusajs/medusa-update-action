@@ -12,6 +12,10 @@ inputs:
     description: "Anthropic API key to enable Claude Code for auto-fixing build errors and implementing breaking changes (optional)"
     required: false
     default: ""
+  claude-model:
+    description: "Claude model used by Claude Code when anthropic-api-key is set"
+    required: false
+    default: "claude-sonnet-4-6"
   base-branch:
     description: "Base branch for the PR"
     required: false
@@ -124,7 +128,7 @@ runs:
         prompt: ${{ steps.claude-prompt.outputs.CLAUDE_PROMPT }}
         allowed_tools: "Read,Write,Edit,Glob,Grep,Bash(npm run *,pnpm run *,yarn *,npx *,ls *,find *,cat *)"
         max_turns: "10"
-        model: claude-sonnet-4-6
+        model: ${{ inputs.claude-model }}
 
     # ── Step 4: Re-run build after Claude ────────────────────────────────
     - name: Setup Node.js (re-run build)
