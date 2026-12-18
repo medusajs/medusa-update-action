@@ -1,7 +1,7 @@
 import { jest, describe, it, expect, beforeEach, beforeAll } from "@jest/globals";
 import type { SpawnSyncReturns } from "child_process";
 
-const mockSpawnSync = jest.fn<() => SpawnSyncReturns<string>>();
+const mockSpawnSync = jest.fn<(...args: unknown[]) => SpawnSyncReturns<string>>();
 const mockWriteFileSync = jest.fn();
 const mockSetOutput = jest.fn();
 const mockError = jest.fn();
