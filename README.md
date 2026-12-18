@@ -198,6 +198,9 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Claude model used to fix build errors (default: "claude-sonnet-4-6")
+          claude-model: claude-opus-4-6
+
           # Base branch for the PR (default: "main")
           base-branch: develop
 
@@ -221,6 +224,7 @@ jobs:
 
 | Input | Type | Required | Default | Description |
 |---|---|---|---|---|
+| `claude-model` | string | no | `claude-sonnet-4-6` | [Claude model](https://docs.anthropic.com/en/docs/about-claude/models/overview) Claude Code uses. Only applies when `anthropic-api-key` is set. |
 | `base-branch` | string | no | `main` | Base branch for the PR |
 | `branch-prefix` | string | no | `chore/update-medusa` | Prefix for the update branch. The resolved version is always appended — e.g. `chore/update-medusa-2.5.0`. |
 | `working-directory` | string | no | `.` | Root directory of your project |
