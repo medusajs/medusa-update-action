@@ -1,6 +1,6 @@
 import { jest, describe, it, expect, beforeEach, beforeAll } from "@jest/globals";
 
-const mockNcuRun = jest.fn<() => Promise<object>>().mockResolvedValue({});
+const mockNcuRun = jest.fn<(...args: unknown[]) => Promise<object>>().mockResolvedValue({});
 const mockReadFileSync = jest.fn().mockReturnValue("");
 const mockSetFailed = jest.fn();
 

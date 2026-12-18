@@ -3,8 +3,8 @@ import type { SpawnSyncReturns } from "child_process";
 
 const mockReadFileSync = jest.fn().mockReturnValue("");
 const mockExistsSync = jest.fn<(p: string) => boolean>().mockReturnValue(false);
-const mockSpawnSync = jest.fn<() => SpawnSyncReturns<string>>();
-const mockNcuRun = jest.fn<() => Promise<object>>().mockResolvedValue({});
+const mockSpawnSync = jest.fn<(...args: unknown[]) => SpawnSyncReturns<string>>();
+const mockNcuRun = jest.fn<(...args: unknown[]) => Promise<object>>().mockResolvedValue({});
 const mockSetOutput = jest.fn();
 const mockSetFailed = jest.fn();
 
